@@ -5,6 +5,7 @@ package repository
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,35 +20,86 @@ func NewSchemaEventsRepo(pool *pgxpool.Pool) *SchemaEventsRepo {
 }
 
 // NextVersion returns the next sequential version number.
-// If the table is empty, it returns 1.
 func (r *SchemaEventsRepo) NextVersion(ctx context.Context) (int, error) {
-	var v int
-	err := r.pool.QueryRow(ctx,
-		`SELECT COALESCE(MAX(version), 0) + 1 FROM schema_events`,
-	).Scan(&v)
-	return v, err
+	var version int
+
+	err := r.pool.QueryRow(ctx, `
+		SELECT COALESCE(MAX(version), 0) + 1
+		FROM schema_events
+	`).Scan(&version)
+
+	return version, err
 }
 
-// Insert records a new migration event and returns the generated event_id.
-// For column-level events, column_name is set to old_name for now.
+// NextVersionTx gets the next migration version inside a transaction.
+func (r *SchemaEventsRepo) NextVersionTx(
+	ctx context.Context,
+	tx pgx.Tx,
+) (int, error) {
+	var version int
+
+	err := tx.QueryRow(ctx, `
+		SELECT COALESCE(MAX(version), 0) + 1
+		FROM schema_events
+	`).Scan(&version)
+
+	return version, err
+}
+
+// Insert records a migration event and returns its event ID.
 func (r *SchemaEventsRepo) Insert(
 	ctx context.Context,
 	version int,
 	eventType, tableName, oldName, newName, appliedBy string,
 ) (string, error) {
 	var eventID string
-	err := r.pool.QueryRow(ctx,
-		`INSERT INTO schema_events
-			(version, event_type, table_name, column_name, old_name, new_name, applied_by)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)
-		 RETURNING event_id`,
-		version, eventType, tableName, oldName, oldName, newName, appliedBy,
+
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO schema_events
+			(version, event_type, table_name, column_name,
+			 old_name, new_name, applied_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING event_id
+	`,
+		version, eventType, tableName, oldName,
+		oldName, newName, appliedBy,
 	).Scan(&eventID)
+
+	return eventID, err
+}
+
+// BeginTx starts a database transaction.
+func (r *SchemaEventsRepo) BeginTx(ctx context.Context) (pgx.Tx, error) {
+	return r.pool.BeginTx(ctx, pgx.TxOptions{})
+}
+
+// InsertTx saves a migration event inside a transaction.
+func (r *SchemaEventsRepo) InsertTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	version int,
+	eventType, tableName, oldName, newName, appliedBy string,
+) (string, error) {
+	var eventID string
+
+	err := tx.QueryRow(ctx, `
+		INSERT INTO schema_events
+			(version, event_type, table_name, column_name,
+			 old_name, new_name, applied_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING event_id
+	`,
+		version, eventType, tableName, oldName,
+		oldName, newName, appliedBy,
+	).Scan(&eventID)
+
 	return eventID, err
 }
 
 // List returns all migration events, most recent first.
-func (r *SchemaEventsRepo) List(ctx context.Context) ([]map[string]interface{}, error) {
+func (r *SchemaEventsRepo) List(
+	ctx context.Context,
+) ([]map[string]interface{}, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT event_id, version, event_type, table_name,
 		       old_name, new_name, applied_at, applied_by
@@ -67,8 +119,14 @@ func (r *SchemaEventsRepo) List(ctx context.Context) ([]map[string]interface{}, 
 		var appliedAt interface{}
 
 		if err := rows.Scan(
-			&eventID, &version, &eventType, &tableName,
-			&oldName, &newName, &appliedAt, &appliedBy,
+			&eventID,
+			&version,
+			&eventType,
+			&tableName,
+			&oldName,
+			&newName,
+			&appliedAt,
+			&appliedBy,
 		); err != nil {
 			return nil, err
 		}

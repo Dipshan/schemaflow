@@ -16,8 +16,8 @@ import { useImpact } from "@/lib/hooks";
 import type { ImpactResponse } from "@/lib/types";
 
 const DEFAULT_SCHEMA = "public";
-const DEFAULT_TABLE = "title_basics";
-const DEFAULT_COLUMN = "movie_title";
+const DEFAULT_TABLE = "title_basics_250k";
+const DEFAULT_COLUMN = "primary_title";
 
 export function ImpactChecker() {
   const [schema, setSchema] = useState(DEFAULT_SCHEMA);
@@ -32,14 +32,6 @@ export function ImpactChecker() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Impact Checker</CardTitle>
-        <CardDescription>
-          See which views, functions, and triggers depend on a column before
-          renaming it.
-        </CardDescription>
-      </CardHeader>
-
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
@@ -111,21 +103,23 @@ function ImpactResult({ data }: { data: ImpactResponse }) {
       </div>
 
       <div className="border rounded-md divide-y">
-        {data && data.dependencies.length && data.dependencies?.map((dep, i) => (
-          <div key={i} className="p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {dep.object_type}
-              </span>
-              <span className="font-mono text-sm">
-                {dep.schema_name}.{dep.object_name}
-              </span>
+        {data &&
+          data.dependencies.length &&
+          data.dependencies?.map((dep, i) => (
+            <div key={i} className="p-3">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {dep.object_type}
+                </span>
+                <span className="font-mono text-sm">
+                  {dep.schema_name}.{dep.object_name}
+                </span>
+              </div>
+              <pre className="bg-muted p-2 rounded text-xs font-mono overflow-auto max-h-32">
+                {dep.definition}
+              </pre>
             </div>
-            <pre className="bg-muted p-2 rounded text-xs font-mono overflow-auto max-h-32">
-              {dep.definition}
-            </pre>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   );

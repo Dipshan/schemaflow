@@ -14,7 +14,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useRewrite } from "@/lib/hooks";
 
-const DEFAULT_QUERY = "SELECT tconst, primary_title FROM title_basics LIMIT 10";
+const DEFAULT_QUERY =
+  "SELECT tconst, primary_title FROM title_basics_250k LIMIT 10";
 
 export function QueryRewriter() {
   const [query, setQuery] = useState(DEFAULT_QUERY);
@@ -26,13 +27,6 @@ export function QueryRewriter() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Query Rewriter</CardTitle>
-        <CardDescription>
-          Old queries are automatically rewritten to use new column names.
-        </CardDescription>
-      </CardHeader>
-
       <CardContent className="space-y-4">
         <Textarea
           value={query}

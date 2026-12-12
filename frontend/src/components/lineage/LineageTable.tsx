@@ -31,14 +31,6 @@ export function LineageTable() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Column Lineage</CardTitle>
-        <CardDescription>
-          Every column rename tracked by SchemaFlow. Current mappings are
-          marked.
-        </CardDescription>
-      </CardHeader>
-
       <CardContent>
         {loading && (
           <p className="text-sm text-muted-foreground">Loading lineage...</p>

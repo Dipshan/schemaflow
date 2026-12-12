@@ -6,15 +6,19 @@ import Link from "next/link";
 const navLinks = [
   { href: "/rewrite", label: "Rewrite" },
   { href: "/impact", label: "Impact" },
+  { href: "/migrate", label: "Migrate" }, // Added
   { href: "/migrations", label: "Migrations" },
   { href: "/lineage", label: "Lineage" },
 ];
 
 export function Header() {
   return (
-    <header className="border-b">
-      <div className="max-w-6xl mx-auto p-6 flex items-center justify-between">
-        <Link href="/" className="text-lg font-semibold hover:opacity-80">
+    <header className="border-b bg-background">
+      <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <Link
+          href="/"
+          className="text-lg font-semibold tracking-tight hover:opacity-80"
+        >
           SchemaFlow
         </Link>
 

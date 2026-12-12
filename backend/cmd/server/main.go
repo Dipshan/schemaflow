@@ -22,7 +22,23 @@ func main() {
 		log.Fatal("Failed to connect to database:", err)
 	}
 	defer pool.Close()
+
 	log.Println("Database connection pool created successfully")
+
+	// Check which database the backend is using.
+	var databaseName string
+
+	err = pool.QueryRow(ctx, "SELECT current_database()").Scan(&databaseName)
+	if err != nil {
+		log.Fatal("Failed to identify database:", err)
+	}
+
+	log.Println("ACTUAL CONNECTED DATABASE:", databaseName)
+
+	// Prevent accidental changes to the original database.
+	if databaseName != "schemaflow_test" {
+		log.Fatal("Refusing to start: expected schemaflow_test")
+	}
 
 	// repositories
 	eventsRepo := repository.NewSchemaEventsRepo(pool)
